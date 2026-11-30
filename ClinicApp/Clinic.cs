@@ -21,6 +21,7 @@ public class Clinic
     public SessionManager Session { get; }
     public PatientPassportWriter Passport { get; }
     public SessionEventTracker Tracker { get; }
+    public ReportManager Reports { get; }
 
     public Clinic(string name)
     {
@@ -38,13 +39,13 @@ public class Clinic
         Session = new SessionManager();
         Passport = new PatientPassportWriter(this);
         Tracker = new SessionEventTracker(this);
+        Reports = new ReportManager(Appointments, Doctors, Patients);  // <-- ДОДАНО
 
         SubscribeEvents();
     }
 
     private void SubscribeEvents()
     {
-        // Logger
         Appointments.AppointmentBooked += Logger.OnAppointmentBooked;
         Appointments.UrgentAppointmentBooked += Logger.OnUrgentAppointmentBooked;
         Appointments.AppointmentCancelled += Logger.OnAppointmentCancelled;
@@ -56,7 +57,7 @@ public class Clinic
         Patients.PatientAdded += Passport.OnPatientAdded;
         Appointments.AppointmentCompleted += Passport.OnAppointmentCompleted;
         TreatmentPlans.PlanCompleted += Passport.OnPlanCompleted;
-        
+
         Patients.PatientAdded += Tracker.OnPatientAdded;
         Appointments.AppointmentBooked += Tracker.OnAppointmentBooked;
         Appointments.UrgentAppointmentBooked += Tracker.OnUrgentBooked;
