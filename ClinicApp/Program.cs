@@ -7,6 +7,7 @@ using ClinicApp.Managers;
 using ClinicApp.Models;
 using ClinicApp.Utils;
 using ClinicApp.Comparators;
+using ClinicApp.Extensions;
 using System.Collections.Generic;
 
 public static class Program
@@ -18,7 +19,6 @@ public static class Program
 
         Clinic clinic = new Clinic("Медична Клініка");
 
-        // Початкові дані
         clinic.Patients.Add(new Patient("Іван", "Петренко", new DateTime(1985, 5, 15), BloodType.APositive, "0501234567"));
         clinic.Patients.Add(new Patient("Олена", "Коваль", new DateTime(1993, 8, 20), BloodType.BNegative, "0672345678"));
         clinic.Patients.Add(new Patient("Максим", "Бойко", new DateTime(2010, 3, 10), BloodType.OPositive, "0933456789"));
@@ -48,7 +48,6 @@ public static class Program
         clinic.MedicalRecords.Add(new Diagnosis(3, 3, DateTime.Today.AddDays(-3), "J45", "Бронхіальна астма"));
         clinic.MedicalRecords.Add(new LabResult(2, 2, DateTime.Today.AddDays(-2), "Цукор", 5.4, "ммоль/л", "4.0–6.0", isNormal: true));
 
-        // Тестові блоки з попередніх лаб
         Console.WriteLine();
         Console.WriteLine("== new vs override ==");
 
@@ -73,7 +72,6 @@ public static class Program
         vipSpecialist.DiscountMultiplier = 0.8m;
         Console.WriteLine($"VIP Specialist: {vipSpecialist.GetCost():F2} грн");
 
-        // Головне меню
         while (true)
         {
             Console.WriteLine();
@@ -91,56 +89,25 @@ public static class Program
             Console.WriteLine("║  9. Плани лікування — рефлексія, атрибути    ║");
             Console.WriteLine("║ 10. Файли          — лог, експорт, імпорт    ║");
             Console.WriteLine("║ 11. Звіти          — LINQ-звіти              ║");
+            Console.WriteLine("║ 12. Фільтри        — Func, Action, Pipeline  ║");
             Console.WriteLine("║  0. Вийти                                    ║");
             Console.WriteLine("╚══════════════════════════════════════════════╝");
             Console.Write("Оберіть розділ: ");
 
             string choice = Console.ReadLine()!;
 
-            if (choice == "1")
-            {
-                PatientMenu(clinic);
-            }
-            else if (choice == "2")
-            {
-                DoctorMenu(clinic);
-            }
-            else if (choice == "3")
-            {
-                AppointmentMenu(clinic);
-            }
-            else if (choice == "4")
-            {
-                MedicalRecordsMenu(clinic);
-            }
-            else if (choice == "5")
-            {
-                BillingMenu(clinic);
-            }
-            else if (choice == "6")
-            {
-                WaitingRoomMenu(clinic);
-            }
-            else if (choice == "7")
-            {
-                clinic.GenerateReport();
-            }
-            else if (choice == "8")
-            {
-                AnalyticsMenu(clinic);
-            }
-            else if (choice == "9")
-            {
-                TreatmentPlansMenu(clinic);
-            }
-            else if (choice == "10")
-            {
-                FilesMenu(clinic);
-            }
-            else if (choice == "11")
-            {
-                ReportsMenu(clinic);
-            }
+            if (choice == "1") PatientMenu(clinic);
+            else if (choice == "2") DoctorMenu(clinic);
+            else if (choice == "3") AppointmentMenu(clinic);
+            else if (choice == "4") MedicalRecordsMenu(clinic);
+            else if (choice == "5") BillingMenu(clinic);
+            else if (choice == "6") WaitingRoomMenu(clinic);
+            else if (choice == "7") clinic.GenerateReport();
+            else if (choice == "8") AnalyticsMenu(clinic);
+            else if (choice == "9") TreatmentPlansMenu(clinic);
+            else if (choice == "10") FilesMenu(clinic);
+            else if (choice == "11") ReportsMenu(clinic);
+            else if (choice == "12") FunctionalMenu(clinic);
             else if (choice == "0")
             {
                 clinic.Tracker.PrintSummary();
@@ -157,10 +124,7 @@ public static class Program
                 clinic.Logger.LogInfo("Система завершила роботу.");
                 break;
             }
-            else
-            {
-                Console.WriteLine("Невідома команда.");
-            }
+            else Console.WriteLine("Невідома команда.");
         }
     }
 
@@ -194,7 +158,6 @@ public static class Program
                     int bloodChoice = int.Parse(Console.ReadLine()!);
                     BloodType bloodType = (BloodType)bloodChoice;
                     Console.Write("Телефон: "); string phone = Console.ReadLine()!;
-
                     Patient newPatient = new Patient(firstName, lastName, new DateTime(year, month, day), bloodType, phone);
                     clinic.Patients.Add(newPatient);
                 }
@@ -255,7 +218,6 @@ public static class Program
                     Console.Write("Телефон: "); string phone = Console.ReadLine()!;
                     Console.Write("Година початку роботи: "); int start = int.Parse(Console.ReadLine()!);
                     Console.Write("Година кінця роботи: "); int end = int.Parse(Console.ReadLine()!);
-
                     Doctor newDoctor = new Doctor(firstName, lastName, speciality, license, phone);
                     newDoctor.Schedule = new WorkSchedule(start, end);
                     clinic.Doctors.Add(newDoctor);
@@ -285,15 +247,11 @@ public static class Program
                 if (!TryReadInt("ID лікаря: ", out int doctorId)) continue;
                 Doctor? doctor = clinic.Doctors.FindById(doctorId);
                 if (doctor == null) { Console.WriteLine("Лікаря не знайдено."); continue; }
-
                 ISchedulable schedulable = doctor;
                 Console.Write("Дата (dd.MM.yyyy): "); string dateText = Console.ReadLine()!;
                 if (!DateTime.TryParseExact(dateText, "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
-                {
-                    Console.WriteLine("Некоректна дата."); continue;
-                }
+                { Console.WriteLine("Некоректна дата."); continue; }
                 if (!TryReadInt("Скільки слотів: ", out int slotCount)) continue;
-
                 try
                 {
                     DateTime[] slots = schedulable.GetAvailableSlots(date, slotCount);
@@ -334,7 +292,6 @@ public static class Program
                 {
                     Console.WriteLine("Доступні пацієнти:"); clinic.Patients.DisplayAll();
                     Console.WriteLine("Доступні лікарі:"); clinic.Doctors.DisplayAll();
-
                     if (!TryReadInt("Id пацієнта: ", out int patientId)) continue;
                     if (!TryReadInt("Id лікаря: ", out int doctorId)) continue;
                     Console.Write("Рік: "); int year = int.Parse(Console.ReadLine()!);
@@ -343,7 +300,6 @@ public static class Program
                     Console.Write("Година: "); int hour = int.Parse(Console.ReadLine()!);
                     Console.Write("Хвилини: "); int minute = int.Parse(Console.ReadLine()!);
                     Console.Write("Тривалість (хвилин): "); int duration = int.Parse(Console.ReadLine()!);
-
                     clinic.Appointments.Book(patientId, doctorId, new DateTime(year, month, day, hour, minute, 0), duration);
                 }
                 catch (ArgumentOutOfRangeException e) { Console.WriteLine("Помилка: " + e.Message); }
@@ -443,7 +399,6 @@ public static class Program
                     if (!TryReadInt("ID лікаря: ", out int doctorId)) continue;
                     if (clinic.Patients.FindById(patientId) == null) { Console.WriteLine($"Пацієнта з ID {patientId} не знайдено."); continue; }
                     if (clinic.Doctors.FindById(doctorId) == null) { Console.WriteLine($"Лікаря з ID {doctorId} не знайдено."); continue; }
-
                     Console.Write("Код діагнозу (напр. J06.9): "); string code = Console.ReadLine()!;
                     Console.Write("Опис: "); string description = Console.ReadLine()!;
                     Console.Write("Хронічне? (1=так, 0=ні): "); int chronicChoice = int.Parse(Console.ReadLine()!);
@@ -464,7 +419,6 @@ public static class Program
                     if (!TryReadInt("ID лікаря: ", out int doctorId)) continue;
                     if (clinic.Patients.FindById(patientId) == null) { Console.WriteLine($"Пацієнта з ID {patientId} не знайдено."); continue; }
                     if (clinic.Doctors.FindById(doctorId) == null) { Console.WriteLine($"Лікаря з ID {doctorId} не знайдено."); continue; }
-
                     Console.Write("Назва аналізу: "); string testName = Console.ReadLine()!;
                     Console.Write("Значення (число): "); string valueText = Console.ReadLine()!;
                     if (!double.TryParse(valueText, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)) { Console.WriteLine("Некоректне число."); continue; }
@@ -488,7 +442,6 @@ public static class Program
                     if (!TryReadInt("ID лікаря: ", out int doctorId)) continue;
                     if (clinic.Patients.FindById(patientId) == null) { Console.WriteLine($"Пацієнта з ID {patientId} не знайдено."); continue; }
                     if (clinic.Doctors.FindById(doctorId) == null) { Console.WriteLine($"Лікаря з ID {doctorId} не знайдено."); continue; }
-
                     Console.Write("Препарат: "); string medication = Console.ReadLine()!;
                     Console.Write("Дозування (10 мг): "); string dosage = Console.ReadLine()!;
                     Console.Write("Кількість днів: "); string daysText = Console.ReadLine()!;
@@ -833,6 +786,85 @@ public static class Program
             {
                 IEnumerable<(int Year, int Month, decimal Total)> monthly = clinic.Reports.GetMonthlyRevenue();
                 foreach (var m in monthly) Console.WriteLine($"  {m.Year}/{m.Month:D2} — {m.Total:F2} грн");
+            }
+            else if (choice == "0") break;
+            else Console.WriteLine("Невідома команда.");
+        }
+    }
+
+    private static void FunctionalMenu(Clinic clinic)
+    {
+        while (true)
+        {
+            Console.WriteLine();
+            Console.WriteLine("── Фільтри ─────────────────────");
+            Console.WriteLine("  1. Неоплачені прийоми і їх сума");
+            Console.WriteLine("  2. Майбутні записи дорожчі за N грн");
+            Console.WriteLine("  3. Повнолітні пацієнти");
+            Console.WriteLine("  4. Лікарі з хоч одним записом");
+            Console.WriteLine("  5. Термінові і майбутні (Filter)");
+            Console.WriteLine("  6. Термінові або прострочені (Filter)");
+            Console.WriteLine("  7. Дві дії над кожним записом (Processor)");
+            Console.WriteLine("  8. Повний пайплайн (Pipeline)");
+            Console.WriteLine("  0. Назад");
+            Console.Write("Оберіть: ");
+
+            string choice = Console.ReadLine()!;
+
+            if (choice == "1")
+            {
+                var unpaid = clinic.Appointments.GetAll().Unpaid();
+                decimal total = unpaid.TotalCost();
+                foreach (var a in unpaid) Console.WriteLine(a);
+                Console.WriteLine($"Загальна сума: {total:F2} грн");
+            }
+            else if (choice == "2")
+            {
+                if (!TryReadInt("Поріг, грн: ", out int n)) continue;
+                var upcoming = clinic.Appointments.GetAll().Upcoming().CostAbove(n);
+                foreach (var a in upcoming) Console.WriteLine(a);
+            }
+            else if (choice == "3")
+            {
+                var adults = clinic.Patients.GetAll().Adults();
+                foreach (var p in adults) Console.WriteLine(p.FullName);
+            }
+            else if (choice == "4")
+            {
+                var busyDocs = clinic.Doctors.GetAll().WithAppointments(clinic.Appointments.GetAll());
+                foreach (var d in busyDocs) Console.WriteLine(d.FullName);
+            }
+            else if (choice == "5")
+            {
+                var filter = new AppointmentFilter();
+                var result = filter.Add(a => a is UrgentAppointment).And(a => a.IsUpcoming).Apply(clinic.Appointments.GetAll());
+                foreach (var a in result) Console.WriteLine(a);
+            }
+            else if (choice == "6")
+            {
+                var filter = new AppointmentFilter();
+                var result = filter.Add(a => a is UrgentAppointment).Or(a => a.ScheduledAt < DateTime.Now && !a.IsCancelled && !a.IsPaid).Apply(clinic.Appointments.GetAll());
+                foreach (var a in result) Console.WriteLine(a);
+            }
+            else if (choice == "7")
+            {
+                var processor = new AppointmentProcessor();
+                processor.Combine(
+                    a => Console.WriteLine($"[PROCESS] {a}"),
+                    a => clinic.Logger.LogInfo($"Оброблено запис #{a.Id}")
+                );
+                processor.Execute(clinic.Appointments.GetAll());
+                Console.WriteLine("Дії виконано. Перевірте лог.");
+            }
+            else if (choice == "8")
+            {
+                clinic.Pipeline.Reset();
+                int count = clinic.Pipeline
+                    .Filter(a => !a.IsPaid)
+                    .Filter(a => a.IsUpcoming)
+                    .Then(a => Console.WriteLine(a))
+                    .Execute(clinic.Appointments.GetAll());
+                Console.WriteLine($"Оброблено: {count} записів.");
             }
             else if (choice == "0") break;
             else Console.WriteLine("Невідома команда.");
